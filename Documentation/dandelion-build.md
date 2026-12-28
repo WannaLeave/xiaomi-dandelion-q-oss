@@ -54,6 +54,31 @@ The generated device-tree include
 is generated from `drivers/misc/mediatek/dws/mt6765/dandelion.dws` by the DCT
 generator during the DTB build.
 
+## Android integration and packaging boundary
+
+The root `Android.mk` is the Android build entry point and includes
+`kenv.mk`. It configures the kernel and invokes Kbuild for
+`KERNEL_ZIMAGE_OUT`. That invocation does not name a specific Kbuild target,
+so the kernel tree's default `all` target applies; the ARM64 makefile wires
+that default build to the configured kernel image and DTB build targets.
+
+The Android makefile then creates `KERNEL_ZIMAGE_OUT.bin` as
+`BUILT_KERNEL_TARGET`. When `MTK_HEADER_SUPPORT=yes`, it runs the Android
+host `mkimage` tool with the `KERNEL` header and load address
+`0xffffffff`; otherwise it copies the kernel output unchanged. The installed
+kernel is copied to `$(PRODUCT_OUT)/kernel`.
+
+The same makefile declares `BUILT_DTB_OVERLAY_TARGET` as dependent on the
+kernel image, and `kenv.mk` names its expected path as
+`arch/arm64/boot/dts/dtbo.img`. In this repository's visible makefiles,
+MediaTek's `dtbs` preparation generates `dtboimg.cfg` and
+`dtbimg.cfg`, while `dtbo_check` validates overlay application. There is
+no in-tree recipe here that invokes `mkdtimg` or writes that `dtbo.img`;
+the final overlay-image rule must come from the surrounding Android/vendor
+build integration. If `BOARD_PREBUILT_DTBIMAGE_DIR` is set, this tree's
+`Android.mk` also copies the built `mtk.dtb` to that directory as
+`mtk_dtb`.
+
 ## Validation and safety
 
 A successful Kbuild invocation is only a compile result. The standalone
