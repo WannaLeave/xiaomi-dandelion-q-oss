@@ -40,20 +40,28 @@ make O="$PWD/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" \
 
 ```sh
 make O="$PWD/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" \
-     PYTHON="$PYTHON" python="$python" -j"$(nproc)" Image.gz-dtb dtbs
+     PYTHON="$PYTHON" python="$python" -j"$(nproc)" Image.gz-dtb
 ```
 
-The generated device-tree include `arch/arm64/boot/dts/dandelion/cust.dtsi`
-is not a checked-in source file. It is generated from
+The `Image.gz-dtb` target depends on the ARM64 `dtbs` target. It appends the
+configured main DTB (`mediatek/mt6765`) to `Image.gz`; the project overlay
+(`mediatek/dandelion`) is built through the MediaTek DTBO path. The generated
+device-tree include `arch/arm64/boot/dts/dandelion/cust.dtsi` is not a
+checked-in source file. It is generated from
 `drivers/misc/mediatek/dws/mt6765/dandelion.dws` by the DCT generator during
 the DTB build.
 
 ## Validation and safety
 
-A successful Kbuild invocation is only a compile result. Before flashing,
-verify the output image format, appended DTB/overlay packaging, boot image
-header, ramdisk compatibility, and recovery path for the exact MIUI
-12.0.10.QCRMIXM Android 10 device. No overclock or thermal-limit change is
-implied by these instructions. Keep a known-good boot image available.
+A successful Kbuild invocation is only a compile result. The standalone
+`Image.gz-dtb` target does not create a complete Android `boot.img` and does
+not by itself prove that the project DTBO has been packaged into the final
+`dtbo.img`. The Android integration in `kenv.mk` expects additional packaging
+outputs (including the `.bin` kernel target and DTBO image) from the wider
+vendor build system. Before flashing, verify the output image format, main
+DTB and project overlay packaging, boot image header, ramdisk compatibility,
+and recovery path for the exact MIUI 12.0.10.QCRMIXM Android 10 device. No
+overclock or thermal-limit change is implied by these instructions. Keep a
+known-good boot image available.
 
 Build output is written to the separate `out/` directory; it is not committed.
