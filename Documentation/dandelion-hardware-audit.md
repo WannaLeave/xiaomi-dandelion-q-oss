@@ -45,10 +45,12 @@ The in-tree connectivity Makefile always builds the connectivity/WMT
 adaptation objects. The actual WLAN/WMT implementation is conditionally
 pulled from sibling Android vendor directories when
 `CONFIG_WLAN_DRV_BUILD_IN=y`; those expected paths are under
-`../vendor/mediatek/kernel_modules/connectivity/`. The kernel repository
-alone therefore does not prove that a complete Wi-Fi driver is present in
-a standalone build. Confirm the matching vendor modules and their ABI
-against the Android 10 vendor image before packaging.
+`../vendor/mediatek/kernel_modules/connectivity/`. The checked
+`dandelion_defconfig` enables `CONFIG_MTK_COMBO_WIFI=y` but does not set
+`CONFIG_WLAN_DRV_BUILD_IN`. Thus the combo-Wi-Fi platform option alone does
+not cause the separate vendor WLAN implementation to be compiled into this
+kernel. Confirm whether the Android 10 vendor build supplies that option or
+ships matching WLAN/WMT modules, and verify their ABI before packaging.
 
 ## Build and tuning guardrails
 
