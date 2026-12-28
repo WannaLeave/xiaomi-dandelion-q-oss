@@ -441,3 +441,41 @@ modules, each sensor exposed by the target HAL, audio routes, suspend
 and resume, and sensor-hub readiness on the actual MIUI
 12.0.10.QCRMIXM handset before removing drivers or changing hardware
 configuration.
+
+## Thermal, battery, and charging build-path audit
+
+The defconfig enables the generic thermal framework and CPU thermal
+cooling, plus the MediaTek MT6765 thermal platform. The thermal Makefiles
+include the MT6765 thermal-control object, PMIC efuse reader, and the
+two MT6357 buck temperature-monitor objects. The generic MediaTek thermal
+Makefile also includes the thermal monitor, shutdown cooler, backlight
+and flashlight coolers, camera cooler, and platform-specific MT6765
+thermal directory. This is the expected protection/control path for the
+SoC and PMIC thermal zones; do not disable thermal or cooler objects to
+improve benchmark scores.
+
+The battery/charging configuration selects gauge version 30 and the
+MediaTek charger framework. The version-30 power-supply Makefile includes
+the battery gauge implementation and charger subtree. The charger
+Makefile builds the charger class, MTK charger state machine, charger
+type detection, adapter and PD interfaces, plus the selected BQ2560X
+charger implementation. The defconfig also enables kernel power-off
+charging and Pump Express Plus/2.0 support. The source tree contains the
+corresponding BQ2560X driver and gauge-30 battery implementation.
+
+The MT6765 GPU DVFS source explicitly maintains thermal-protection and
+power-budget limiting state alongside battery protection and its
+efuse-selected OPP table. Preserve these limits and the stock charger,
+battery-gauge, PMIC, and thermal settings. Do not enable any
+"unlimited charger" option, ignore thermal/PBM limits, force fixed GPU
+frequency/voltage, or alter battery/charger current limits without
+verified hardware specifications and sustained thermal/electrical tests.
+
+This is a source/build-graph audit, not proof that the exact board's
+charger IC, battery profile, thermal sensors, or vendor charging policy
+matches the target MIUI image. The selected BQ2560X driver and MT6357
+thermal-monitor sources should be checked against the handset's actual
+hardware and MIUI vendor configuration before any changes. Validate
+charging detection, current/voltage reporting, charging while powered
+off, temperature throttling, low-battery behavior, and suspend/resume
+on the target device.
