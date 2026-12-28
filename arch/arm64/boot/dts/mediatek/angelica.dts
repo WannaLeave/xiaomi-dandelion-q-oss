@@ -115,17 +115,4 @@
 };
 /* FINGERPRINT end */
 
-/* NFC start */
-&i2c3 {
-	sec-nfc@27 {
-		status = "okay";
-		compatible = "sec-nfc";
-		reg = <0x27>;
-		sec-nfc,ven-gpio = <&pio 177 0>;/*gpio_177*/
-		sec-nfc,firm-gpio = <&pio 172 0>;/*gpio 172*/
-		sec-nfc,irq-gpio = <&pio 10 0>;/*gpio 10*/
-		sec-nfc,clk_req-gpio = <&pio 89 0>;/*gpio 89*/
-	};
-};
-/* NFC end */
 
