@@ -64,3 +64,34 @@ Before considering additional CPU/GPU frequency changes:
 
 No CPU or GPU overclock is enabled by these branch changes. Thermal protection
 and the silicon-specific DVFS tables remain intact.
+
+## CPU OPP tables are also efuse-selected
+
+The CPU DVFS platform reads efuse index 30 (and a low-yield bit from
+efuse index 132) in `_mt_cpufreq_get_cpu_level()`. That level selects one
+of several voltage/frequency tables; it is not safe to replace every unit's
+table with the highest-bin table.
+
+The source maps the CPU levels to these table families:
+
+- Level 0: FY
+- Level 1: SB
+- Level 2: C65T
+- Level 3: C65
+- Level 4: C62
+- Level 5: C62LY
+- Level 6: C65R
+- Level 7: C62D
+- Level 8: C62DLY
+
+The highest little-cluster OPP in those source tables ranges from 1.801 GHz
+to 2.501 GHz, depending on the selected family. For example, C65T/SB tables
+reach 2.501 GHz, C65 reaches 2.301 GHz, C62 reaches 2.001 GHz, and C62D
+reaches 1.801 GHz. These are existing silicon-bin-specific OPPs, not a
+recommendation to force a higher limit.
+
+The platform code also initializes the CPU DVFS level from efuse at runtime
+and installs the corresponding OPP table into the cpufreq policy. Keep that
+selection logic and the matching voltage tables intact. The actual efuse
+values and active OPPs on the user's handset have not been read, so no
+device-specific CPU overclock can be justified from repository source alone.
