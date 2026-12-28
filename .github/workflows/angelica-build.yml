@@ -54,6 +54,7 @@ jobs:
           /tmp/python2/bin/python2.7 --version
           /tmp/python2/bin/python2.7 -c "print 'Python 2 DCT runtime OK'"
           echo /tmp/python-shim >> "$GITHUB_PATH"
+
       - name: Cache Android toolchains
         id: toolchain-cache
         uses: actions/cache@v4
@@ -71,12 +72,16 @@ jobs:
 
       - name: Export toolchains
         run: |
-          echo /tmp/angelica-toolchain/clang/bin >> "$GITHUB_PATH"
-          echo /tmp/angelica-toolchain/gcc64/bin >> "$GITHUB_PATH"
-          echo /tmp/angelica-toolchain/gcc32/bin >> "$GITHUB_PATH"
+          export PATH="/tmp/angelica-toolchain/clang/bin:/tmp/angelica-toolchain/gcc64/bin:/tmp/angelica-toolchain/gcc32/bin:$PATH"
+          test -x /tmp/angelica-toolchain/clang/bin/clang
+          test -x /tmp/angelica-toolchain/gcc64/bin/aarch64-linux-android-gcc
+          test -x /tmp/angelica-toolchain/gcc32/bin/arm-linux-androideabi-gcc
           clang --version
           aarch64-linux-android-gcc --version
           arm-linux-androideabi-gcc --version
+          echo /tmp/angelica-toolchain/clang/bin >> "$GITHUB_PATH"
+          echo /tmp/angelica-toolchain/gcc64/bin >> "$GITHUB_PATH"
+          echo /tmp/angelica-toolchain/gcc32/bin >> "$GITHUB_PATH"
 
       - name: Configure Angelica ARM64 kernel
         run: |
