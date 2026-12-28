@@ -44,11 +44,13 @@ make O="$PWD/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" \
 ```
 
 The `Image.gz-dtb` target appends the configured main DTB
-(`mediatek/mt6765`) to `Image.gz`. It does not itself depend on the top-level
-ARM64 `dtbs` target. Requesting `dtbs` separately runs the MediaTek DTB
-preparation/check path and generates the DTB image configuration files; it
-still does not create the final Android `dtbo.img`. The Dandelion project
-DTS (`mediatek/dandelion`) is used as the project overlay input in that path.
+(`mediatek/mt6765`) to `Image.gz`. In this tree,
+`arch/arm64/Makefile` declares `Image-dtb Image.gz-dtb` as depending on
+`vmlinux`, `scripts`, and the top-level `dtbs` target. That dependency
+runs the MediaTek DTB preparation/check path and generates the DTB image
+configuration files. It still does not create the final Android `dtbo.img`.
+The Dandelion project DTS (`mediatek/dandelion`) is used as the project
+overlay input in that path.
 The generated device-tree include
 `arch/arm64/boot/dts/dandelion/cust.dtsi` is not a checked-in source file. It
 is generated from `drivers/misc/mediatek/dws/mt6765/dandelion.dws` by the DCT
@@ -82,8 +84,9 @@ build integration. If `BOARD_PREBUILT_DTBIMAGE_DIR` is set, this tree's
 ## Validation and safety
 
 A successful Kbuild invocation is only a compile result. The standalone
-`Image.gz-dtb` target does not create a complete Android `boot.img`, and
-the `dtbs` target does not by itself create the final project `dtbo.img`. The Android integration in `kenv.mk` expects additional packaging
+`Image.gz-dtb` target (including its `dtbs` dependency) does not create a
+complete Android `boot.img`, and the `dtbs` target does not by itself create
+the final project `dtbo.img`. The Android integration in `kenv.mk` expects additional packaging
 outputs (including the `.bin` kernel target and DTBO image) from the wider
 vendor build system. Before flashing, verify the output image format, main
 DTB and project overlay packaging, boot image header, ramdisk compatibility,
