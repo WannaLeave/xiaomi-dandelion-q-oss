@@ -297,3 +297,28 @@ in `kenv.mk`, and the visible `Android.mk` recipe does not run
 `modules_install`. A later packaging change must therefore be based on
 the real target vendor module layout and the Android build's expected
 install paths, not on an assumed generic `/lib/modules` destination.
+
+## Touch-panel driver selection audit
+
+The Dandelion project DTS includes one SPI3 node at `touch@0` whose
+compatible list contains all three strings:
+
+- `focaltech,fts`
+- `novatek,NVT-ts-spi`
+- `mediatek,himax_touch`
+
+The same node's comments identify the documented panel as Focaltech
+FT8006S and also carry Novatek NT36525B-specific settings. The source tree
+contains matching driver implementations: Focaltech FT8006S SPI,
+Novatek NT36xxx SPI, and Himax HX83102. Their OF match tables include the
+corresponding compatible strings. The Dandelion defconfig currently enables
+all three driver families, including the Himax HX83102 IC implementation.
+
+This looks like a multi-panel compatibility arrangement rather than proof
+that all three controllers are present simultaneously. Do not remove two
+drivers or rewrite the compatible list based only on DTS comments: first
+identify the actual touch controller and firmware on the target
+MIUI 12.0.10.QCRMIXM device. Keep the reset/IRQ GPIO definitions and SPI
+frequency unchanged until that identification and a real touch test are
+available. A successful kernel compile would not prove the correct driver
+bound or that touch, suspend/resume, gestures, and firmware update work.
