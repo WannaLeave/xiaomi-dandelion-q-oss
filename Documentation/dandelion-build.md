@@ -1,0 +1,59 @@
+# Building the Xiaomi Dandelion kernel
+
+This tree is a Linux 4.9.190 MediaTek kernel for the MT6765 platform. The
+instructions below describe a standalone Kbuild invocation; they do not
+produce a flashable boot image or replace the device-specific packaging step.
+
+## Host requirements
+
+Use a Linux x86_64 build host with the usual kernel build dependencies
+(`make`, GCC/G++, binutils, flex, bison, bc, perl, openssl development
+headers, and Python 2). The MediaTek DCT generator in `tools/dct` uses
+Python 2 syntax and is invoked by `scripts/drvgen/drvgen.mk` through the
+lower-case make variable `python`. Set both `PYTHON` and `python` when
+building so the generator is called with the intended interpreter.
+
+The Android integration in `kenv.mk` names these toolchains:
+
+- GCC: `aarch64-linux-android-4.9`
+- Optional Clang: `clang-r353983c`, with the GCC 4.9 AArch64 toolchain
+  still available for the supporting binutils/sysroot setup.
+
+The repository does not contain those prebuilts. Supply a trusted, compatible
+toolchain separately; do not assume a random toolchain is ABI-compatible.
+
+## Configure
+
+From the repository root, set the paths to the toolchain binaries. The
+cross-compiler prefix must end in a hyphen:
+
+```sh
+export CROSS_COMPILE=/absolute/path/to/aarch64-linux-android-
+export PYTHON=python2
+export python=python2
+
+make O="$PWD/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" \
+     PYTHON="$PYTHON" python="$python" dandelion_defconfig
+```
+
+## Build
+
+```sh
+make O="$PWD/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" \
+     PYTHON="$PYTHON" python="$python" -j"$(nproc)" Image.gz-dtb dtbs
+```
+
+The generated device-tree include `arch/arm64/boot/dts/dandelion/cust.dtsi`
+is not a checked-in source file. It is generated from
+`drivers/misc/mediatek/dws/mt6765/dandelion.dws` by the DCT generator during
+the DTB build.
+
+## Validation and safety
+
+A successful Kbuild invocation is only a compile result. Before flashing,
+verify the output image format, appended DTB/overlay packaging, boot image
+header, ramdisk compatibility, and recovery path for the exact MIUI
+12.0.10.QCRMIXM Android 10 device. No overclock or thermal-limit change is
+implied by these instructions. Keep a known-good boot image available.
+
+Build output is written to the separate `out/` directory; it is not committed.
