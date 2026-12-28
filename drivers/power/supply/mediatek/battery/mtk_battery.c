@@ -423,10 +423,10 @@ static int battery_get_property(struct power_supply *psy,
 		val->intval = gm.tbat_precise;
 		break;
 	case POWER_SUPPLY_PROP_CHARGING_ENABLED:
-	if (data->BAT_STATUS == POWER_SUPPLY_STATUS_CHARGING)
-		val->intval = 1;
-	else
-		val->intval = 0;
+		if (data->BAT_STATUS == POWER_SUPPLY_STATUS_CHARGING)
+			val->intval = 1;
+		else
+			val->intval = 0;
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN:
 		val->intval = 5000;
