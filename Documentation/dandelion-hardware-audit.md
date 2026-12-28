@@ -136,3 +136,42 @@ connectivity sources and device firmware/NVRAM, then verify their build
 integration against this 4.9.190 tree. Keep the existing radio-related
 symbols unchanged until that source set is available; the current audit
 establishes configuration intent and source gaps, not runtime functionality.
+
+## Android kernel-module packaging audit
+
+The Android integration in `Android.mk` builds the configured kernel image,
+optionally wraps it with the MediaTek header tool, installs the kernel image,
+and can copy the generated `mtk.dtb` to the prebuilt-DTB output. It declares
+the DTBO output dependency, but this repository's rule does not itself show
+a recipe that creates the final `dtbo.img`; the wider vendor build must
+provide that packaging step.
+
+`kenv.mk` contains helper macros for moving and cleaning kernel module
+files, but the module output variables/dependencies are commented out in
+the inspected integration. `Android.mk` has no active module build/install
+target in the inspected rules. Therefore this kernel repository alone does
+not demonstrate that vendor `.ko` files are built, copied into the Android
+images, or kept in sync with the resulting kernel. Treat module installation
+as an unresolved Android device-build responsibility, not as a completed
+kernel-build output.
+
+The checked Dandelion defconfig explicitly sets the local version to
+`-perf` and enables automatic local-version suffixes. Preserve and verify
+the final `kernel.release` against the installed vendor modules. The
+defconfig inspection did not establish a complete, matching vendor module
+set, and no module ABI check or device-side `modinfo`/load test has been
+performed.
+
+Do not transplant the publicly visible `rsuntk-oss/mtk_connectivity_module`
+tree into this kernel: its own README says it targets kernel 4.19.x and is
+not intended for 4.14 or older, while this source is 4.9.190. Likewise,
+build instructions from other MT6765 device projects are evidence of the
+general three-directory integration pattern only, not proof that their
+vendor source revision, firmware, NVRAM, or module ABI matches Dandelion
+Android 10.
+
+Before calling packaging complete, the matching Android 10 vendor build
+must provide and verify the exact WLAN/WMT implementation (or matching
+prebuilt modules), its firmware/NVRAM, module dependencies and load order,
+the final kernel release/ABI, and the final DTBO packaging rule. Do not
+remove stock modules or force-load replacements as a workaround.
