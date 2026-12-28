@@ -94,7 +94,114 @@ jobs:
           make O=out ARCH=arm64 angelica_defconfig
           grep -E 'CONFIG_(MACH_MT6765|MTK_PLATFORM|ARCH_MTK_PROJECT|BUILD_ARM64_APPENDED_DTB_IMAGE|BUILD_ARM64_DTB_OVERLAY_IMAGE_NAMES|ZRAM|SCHED_WALT)=' out/.config || true
           test "$(grep -c '^CONFIG_MACH_MT6765=y$' out/.config)" -eq 1
-          test "$(grep -c '^CONFIG_ARCH_MTK_PROJECT=\"angelica\"$' out/.config)" -eq 1
+          test "$(grep -c '^CONFIG_ARCH_MTK_PROJECT=\"angelica\"
+      - name: Build Angelica kernel and device trees
+        run: |
+          set -o pipefail
+          make -j"$(nproc)" O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- Image.gz-dtb dtbs 2>&1 | tee build.log
+
+      - name: Verify Angelica generated outputs
+        run: |
+          test -s out/arch/arm64/boot/Image.gz-dtb
+          test -s out/arch/arm64/boot/mtk.dtb
+          test -s out/arch/arm64/boot/dts/mediatek/angelica.dtb
+          test -s out/arch/arm64/boot/dts/angelica/cust.dtsi
+          file out/arch/arm64/boot/Image.gz-dtb out/arch/arm64/boot/mtk.dtb out/arch/arm64/boot/dts/mediatek/angelica.dtb
+          sha256sum out/arch/arm64/boot/Image.gz-dtb out/arch/arm64/boot/mtk.dtb out/arch/arm64/boot/dts/mediatek/angelica.dtb
+
+      - name: Upload Angelica build artifacts
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: angelica-kernel-arm64-${{ github.sha }}
+          path: |
+            out/arch/arm64/boot/Image.gz-dtb
+            out/arch/arm64/boot/mtk.dtb
+            out/arch/arm64/boot/dts/mediatek/angelica.dtb
+            out/arch/arm64/boot/dts/angelica/cust.dtsi
+            out/.config
+          retention-days: 14
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: angelica-build-log-${{ github.run_id }}
+          path: build.log
+          if-no-files-found: ignore
+          retention-days: 7 out/.config)" -eq 1
+          test "$(grep -c '^CONFIG_MTK_DTBO_FEATURE=y
+      - name: Build Angelica kernel and device trees
+        run: |
+          set -o pipefail
+          make -j"$(nproc)" O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- Image.gz-dtb dtbs 2>&1 | tee build.log
+
+      - name: Verify Angelica generated outputs
+        run: |
+          test -s out/arch/arm64/boot/Image.gz-dtb
+          test -s out/arch/arm64/boot/mtk.dtb
+          test -s out/arch/arm64/boot/dts/mediatek/angelica.dtb
+          test -s out/arch/arm64/boot/dts/angelica/cust.dtsi
+          file out/arch/arm64/boot/Image.gz-dtb out/arch/arm64/boot/mtk.dtb out/arch/arm64/boot/dts/mediatek/angelica.dtb
+          sha256sum out/arch/arm64/boot/Image.gz-dtb out/arch/arm64/boot/mtk.dtb out/arch/arm64/boot/dts/mediatek/angelica.dtb
+
+      - name: Upload Angelica build artifacts
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: angelica-kernel-arm64-${{ github.sha }}
+          path: |
+            out/arch/arm64/boot/Image.gz-dtb
+            out/arch/arm64/boot/mtk.dtb
+            out/arch/arm64/boot/dts/mediatek/angelica.dtb
+            out/arch/arm64/boot/dts/angelica/cust.dtsi
+            out/.config
+          retention-days: 14
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: angelica-build-log-${{ github.run_id }}
+          path: build.log
+          if-no-files-found: ignore
+          retention-days: 7 out/.config)" -eq 1
+          test "$(grep -c '^CONFIG_BUILD_ARM64_DTB_OVERLAY_IMAGE=y
+      - name: Build Angelica kernel and device trees
+        run: |
+          set -o pipefail
+          make -j"$(nproc)" O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- Image.gz-dtb dtbs 2>&1 | tee build.log
+
+      - name: Verify Angelica generated outputs
+        run: |
+          test -s out/arch/arm64/boot/Image.gz-dtb
+          test -s out/arch/arm64/boot/mtk.dtb
+          test -s out/arch/arm64/boot/dts/mediatek/angelica.dtb
+          test -s out/arch/arm64/boot/dts/angelica/cust.dtsi
+          file out/arch/arm64/boot/Image.gz-dtb out/arch/arm64/boot/mtk.dtb out/arch/arm64/boot/dts/mediatek/angelica.dtb
+          sha256sum out/arch/arm64/boot/Image.gz-dtb out/arch/arm64/boot/mtk.dtb out/arch/arm64/boot/dts/mediatek/angelica.dtb
+
+      - name: Upload Angelica build artifacts
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: angelica-kernel-arm64-${{ github.sha }}
+          path: |
+            out/arch/arm64/boot/Image.gz-dtb
+            out/arch/arm64/boot/mtk.dtb
+            out/arch/arm64/boot/dts/mediatek/angelica.dtb
+            out/arch/arm64/boot/dts/angelica/cust.dtsi
+            out/.config
+          retention-days: 14
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: angelica-build-log-${{ github.run_id }}
+          path: build.log
+          if-no-files-found: ignore
+          retention-days: 7 out/.config)" -eq 1
 
       - name: Build Angelica kernel and device trees
         run: |
