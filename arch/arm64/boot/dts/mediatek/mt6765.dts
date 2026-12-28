@@ -2877,15 +2877,15 @@ firmware_class.path=/vendor/firmware";
 
 		jeita_current_t3_to_t4 = <2048000>;
 		jeita_current_t2_to_t3 = <2048000>;
-		jeita_current_t1_to_t2 = <1500000>;
-		jeita_current_t0_to_t1 = <540000>;
+		jeita_current_t1_to_t2 = <1380000>;
+		jeita_current_t0_to_t1 = <429232>;
 
 		temp_t4_thres = <60>;
 		temp_t4_thres_minus_x_degree = <59>;
 		temp_t3_thres = <50>;
 		temp_t3_thres_minus_x_degree = <49>;
-		temp_t2_thres = <15>;
-		temp_t2_thres_plus_x_degree = <16>;
+		temp_t2_thres = <17>;
+		temp_t2_thres_plus_x_degree = <18>;
 		temp_t1_thres = <10>;
 		temp_t1_thres_plus_x_degree = <11>;
 		temp_t0_thres = <0>;
