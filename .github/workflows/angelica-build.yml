@@ -1,0 +1,133 @@
+name: Angelica Kernel CI
+
+on:
+  push:
+    branches: [angelica-kernel-work]
+    paths:
+      - '.github/workflows/angelica-build.yml'
+      - 'arch/**'
+      - 'drivers/**'
+      - 'include/**'
+      - 'kernel/**'
+      - 'mm/**'
+      - 'scripts/**'
+      - 'Makefile'
+      - 'Kbuild'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ARCH: arm64
+  TZ: Asia/Jakarta
+  KBUILD_BUILD_USER: github-actions
+  KBUILD_BUILD_HOST: angelica-ci
+
+jobs:
+  build-angelica:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: angelica-kernel-work
+          fetch-depth: 1
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bc bison flex build-essential libssl-dev libelf-dev libncurses-dev cpio kmod git zip unzip curl ca-certificates device-tree-compiler python3 libbz2-dev libreadline-dev libsqlite3-dev libffi-dev liblzma-dev zlib1g-dev
+
+      - name: Cache Python 2.7
+        id: python2-cache
+        uses: actions/cache@v4
+        with:
+          path: /tmp/python2
+          key: python2.7.18-ubuntu22-v1
+
+      - name: Build Python 2.7.18
+        if: steps.python2-cache.outputs.cache-hit != 'true'
+        run: |
+          curl -fL https://www.python.org/ftp/python/2.7.18/Python-2.7.18.tgz -o /tmp/Python-2.7.18.tgz
+          tar -xzf /tmp/Python-2.7.18.tgz -C /tmp
+          cd /tmp/Python-2.7.18
+          ./configure --prefix=/tmp/python2
+          make -j2
+          make install
+
+      - name: Expose legacy Python for MediaTek DCT
+        run: |
+          mkdir -p /tmp/python-shim
+          ln -sf /tmp/python2/bin/python2.7 /tmp/python-shim/python
+          echo /tmp/python-shim >> "$GITHUB_PATH"
+          python --version
+          python -c "print 'Python 2 DCT runtime OK'"
+
+      - name: Cache Android toolchains
+        id: toolchain-cache
+        uses: actions/cache@v4
+        with:
+          path: /tmp/angelica-toolchain
+          key: mt6765-clang-r428724-gcc49-v1
+
+      - name: Fetch Android toolchains
+        if: steps.toolchain-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/angelica-toolchain
+          git clone --depth=1 https://gitlab.com/crdroidandroid/android_prebuilts_clang_host_linux-x86_clang-r428724.git /tmp/angelica-toolchain/clang
+          git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9.git /tmp/angelica-toolchain/gcc64
+          git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9.git /tmp/angelica-toolchain/gcc32
+
+      - name: Export toolchains
+        run: |
+          echo /tmp/angelica-toolchain/clang/bin >> "$GITHUB_PATH"
+          echo /tmp/angelica-toolchain/gcc64/bin >> "$GITHUB_PATH"
+          echo /tmp/angelica-toolchain/gcc32/bin >> "$GITHUB_PATH"
+          clang --version
+          aarch64-linux-android-gcc --version
+          arm-linux-androideabi-gcc --version
+
+      - name: Configure Angelica ARM64 kernel
+        run: |
+          make O=out ARCH=arm64 angelica_defconfig
+          grep -E 'CONFIG_(MACH_MT6765|MTK_PLATFORM|ARCH_MTK_PROJECT|BUILD_ARM64_APPENDED_DTB_IMAGE|BUILD_ARM64_DTB_OVERLAY_IMAGE_NAMES|ZRAM|SCHED_WALT)=' out/.config || true
+          test "$(grep -c '^CONFIG_MACH_MT6765=y$' out/.config)" -eq 1
+          test "$(grep -c '^CONFIG_ARCH_MTK_PROJECT=\"angelica\"$' out/.config)" -eq 1
+
+      - name: Build Angelica kernel and device trees
+        run: |
+          set -o pipefail
+          make -j"$(nproc)" O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- Image.gz-dtb dtbs 2>&1 | tee build.log
+
+      - name: Verify Angelica generated outputs
+        run: |
+          test -s out/arch/arm64/boot/Image.gz-dtb
+          test -s out/arch/arm64/boot/mtk.dtb
+          test -s out/arch/arm64/boot/dts/mediatek/angelica.dtb
+          test -s out/arch/arm64/boot/dts/angelica/cust.dtsi
+          file out/arch/arm64/boot/Image.gz-dtb out/arch/arm64/boot/mtk.dtb out/arch/arm64/boot/dts/mediatek/angelica.dtb
+          sha256sum out/arch/arm64/boot/Image.gz-dtb out/arch/arm64/boot/mtk.dtb out/arch/arm64/boot/dts/mediatek/angelica.dtb
+
+      - name: Upload Angelica build artifacts
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: angelica-kernel-arm64-${{ github.sha }}
+          path: |
+            out/arch/arm64/boot/Image.gz-dtb
+            out/arch/arm64/boot/mtk.dtb
+            out/arch/arm64/boot/dts/mediatek/angelica.dtb
+            out/arch/arm64/boot/dts/angelica/cust.dtsi
+            out/.config
+          retention-days: 14
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: angelica-build-log-${{ github.run_id }}
+          path: build.log
+          if-no-files-found: ignore
+          retention-days: 7
