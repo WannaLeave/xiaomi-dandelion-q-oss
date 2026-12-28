@@ -224,3 +224,30 @@ firmware file names. Compare these against the generated kernel
 options. Do not remove vendor modules or force-load alternatives as a
 diagnostic shortcut; first identify whether each driver is built-in,
 loaded as a module, or supplied by a vendor service.
+
+## Firmware and vendor-tree inventory
+
+The repository root has no top-level `vendor/` directory. The in-tree
+`firmware/` directory is the generic Linux firmware collection (with
+upstream device-family folders and firmware documentation); its checked
+top-level inventory contains no MediaTek/MT6631/WMT/GPS platform firmware
+directory. The connectivity subtree itself contains only
+`Kconfig`, `Makefile`, and the four adapter source/header files under
+`common/`. This confirms that the matching platform radio firmware and
+vendor implementation are not supplied by this kernel repository.
+
+Do not mistake the generic `firmware/` directory for the Dandelion vendor
+firmware package. In particular, do not add firmware filenames guessed
+from another MT6765 ROM or copy files from an Android 11 dump into the
+Android 10 target. The exact firmware/NVRAM names and revisions must come
+from the installed MIUI 12.0.10.QCRMIXM vendor image or a verified matching
+Android 10 vendor source tree.
+
+The checked Android integration also does not create a vendor module
+package from this repository alone: the module staging variables in
+`kenv.mk` are commented out, and the visible `Android.mk` rules build
+and install the kernel image rather than running `modules_install`.
+Before changing the connectivity configuration, inventory the target
+phone's existing `/vendor/lib/modules` and vendor firmware directories,
+then compare each driver/module's release, dependencies, and ABI with the
+new kernel's generated `.config` and `kernel.release`.
