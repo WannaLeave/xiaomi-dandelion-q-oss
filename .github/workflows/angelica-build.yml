@@ -92,9 +92,11 @@ jobs:
       - name: Configure Angelica ARM64 kernel
         run: |
           make O=out ARCH=arm64 angelica_defconfig
-          grep -E 'CONFIG_(MACH_MT6765|MTK_PLATFORM|ARCH_MTK_PROJECT|BUILD_ARM64_APPENDED_DTB_IMAGE|BUILD_ARM64_DTB_OVERLAY_IMAGE_NAMES|ZRAM|SCHED_WALT)=' out/.config || true
-          test "$(grep -c '^CONFIG_MACH_MT6765=y$' out/.config)" -eq 1
-          test "$(grep -c '^CONFIG_ARCH_MTK_PROJECT=\"angelica\"
+          grep -E 'CONFIG_(MACH_MT6765|MTK_PLATFORM|ARCH_MTK_PROJECT|BUILD_ARM64_APPENDED_DTB_IMAGE|MTK_DTBO_FEATURE|BUILD_ARM64_DTB_OVERLAY_IMAGE|BUILD_ARM64_DTB_OVERLAY_IMAGE_NAMES|ZRAM|SCHED_WALT)=' out/.config || true
+          grep -Fxq 'CONFIG_MACH_MT6765=y' out/.config
+          grep -Fxq 'CONFIG_ARCH_MTK_PROJECT="angelica"' out/.config
+          grep -Fxq 'CONFIG_MTK_DTBO_FEATURE=y' out/.config
+          grep -Fxq 'CONFIG_BUILD_ARM64_DTB_OVERLAY_IMAGE=y' out/.config
       - name: Build Angelica kernel and device trees
         run: |
           set -o pipefail
