@@ -91,6 +91,11 @@ jobs:
           grep -Fxq 'CONFIG_MTK_DTBO_FEATURE=y' out/.config
           grep -Fxq 'CONFIG_BUILD_ARM64_DTB_OVERLAY_IMAGE=y' out/.config
           grep -E 'CONFIG_(MTK_PLATFORM|ARCH_MTK_PROJECT|BUILD_ARM64_APPENDED_DTB_IMAGE|MTK_DTBO_FEATURE|BUILD_ARM64_DTB_OVERLAY_IMAGE|BUILD_ARM64_DTB_OVERLAY_IMAGE_NAMES|ZRAM|SCHED_WALT)=' out/.config || true
+          cp out/.config angelica.config
+          echo "=== Battery-table configuration ==="
+          grep -n 'MTK_ADDITIONAL_BATTERY_TABLE' out/.config out/include/generated/autoconf.h || true
+          echo "=== Relevant generated config ==="
+          grep -E 'CONFIG_(MACH_MT6765|ARCH_MTK_PROJECT|MTK_DTBO_FEATURE|BUILD_ARM64_DTB_OVERLAY_IMAGE|MTK_ADDITIONAL_BATTERY_TABLE)=' angelica.config || true
 
       - name: Build Angelica kernel and device trees
         run: |
@@ -116,7 +121,8 @@ jobs:
             out/arch/arm64/boot/mtk.dtb
             out/arch/arm64/boot/dts/mediatek/angelica.dtb
             out/arch/arm64/boot/dts/angelica/cust.dtsi
-            out/.config
+            angelica.config
+            out/include/generated/autoconf.h
           retention-days: 14
 
       - name: Upload build log on failure
