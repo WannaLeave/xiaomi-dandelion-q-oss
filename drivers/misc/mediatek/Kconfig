@@ -19,6 +19,14 @@ config MTK_PLATFORM
 config ARCH_MTK_PROJECT
 	string "MTK project name"
 
+config MTK_ANGELICA_PERF
+	bool "Angelica performance defaults"
+	depends on MACH_MT6765
+	default n
+	help
+	  Enable conservative responsiveness defaults for the Xiaomi Redmi 9C
+	  Angelica project. Keep disabled for other MT6765 projects.
+
 config MTK_HAVE_EXTERNAL_VENDOR_PATH
 	bool "Support building external vendor path"
 	help
