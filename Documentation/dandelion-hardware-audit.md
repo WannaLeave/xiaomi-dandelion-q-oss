@@ -175,3 +175,52 @@ must provide and verify the exact WLAN/WMT implementation (or matching
 prebuilt modules), its firmware/NVRAM, module dependencies and load order,
 the final kernel release/ABI, and the final DTBO packaging rule. Do not
 remove stock modules or force-load replacements as a workaround.
+
+
+## Android module packaging and vendor firmware cross-reference
+
+The checked `arch/arm64/configs/dandelion_defconfig` explicitly sets
+`CONFIG_MODULE_SRCVERSION_ALL=y`, but does not explicitly set
+`CONFIG_MODULES`, `CONFIG_MODVERSIONS`, or `CONFIG_MODULE_SIG`.
+The Kconfig definitions make these separate controls: source-version
+metadata is not the same as symbol versioning or signature enforcement.
+Do not infer the final module policy from the defconfig alone; record
+`CONFIG_MODULES`, `CONFIG_MODVERSIONS`, `CONFIG_MODULE_SIG`, and
+`CONFIG_MODULE_SIG_FORCE` from the generated `.config` after
+`olddefconfig`.
+
+The Android integration files expose a packaging gap. `kenv.mk` defines
+helpers for moving and cleaning module files, but `Android.mk` comments
+out the `KERNEL_CONFIG_MODULES`, `KERNEL_MODULES_OUT`, and
+`KERNEL_MODULES_DEPS` assignments. The visible Android.mk build graph
+builds and installs the kernel image; it does not show a corresponding
+`modules`/`modules_install` or vendor `.ko` staging recipe. Therefore,
+do not assume a kernel build from this repository will also produce and
+package the vendor modules needed by MIUI. If the final `.config`
+contains modules, the Android/vendor build must explicitly install and
+stage the exact module set under the expected vendor path, preserving
+`kernel.release` and dependency metadata.
+
+A public adjacent reference was inspected:
+`Redmi-MT6765/vendor_xiaomi_dandelion`, branch `lineage-18.1`,
+generated `dandelion-vendor.mk`. Its manifest lists platform firmware
+assets such as Wi-Fi RAM code, WMT/BT firmware, GPS `MNL.bin`, and MT6631
+FM patch/coefficients, plus WMT/WLAN userspace services and init files.
+The manifest does not list kernel `.ko` files. This is useful as an
+inventory clue only: it is a different Android/vendor tree, not proof that
+these binaries, firmware names, or service files match the target
+MIUI 12.0.10.QCRMIXM installation. Do not copy or substitute them without
+checking the exact device/ROM build fingerprint, firmware revisions,
+device-tree expectations, and driver ABI.
+
+## Next validation gate
+
+On the target phone/ROM, capture the active kernel release and module
+state (`uname -r`, `cat /proc/modules`, and the relevant
+`/vendor/lib/modules` or `/vendor/lib/modules/*` inventory, if present).
+Also capture the running ROM build fingerprint and the Wi-Fi/BT/GPS
+firmware file names. Compare these against the generated kernel
+`.config` and vendor init scripts before changing connectivity build
+options. Do not remove vendor modules or force-load alternatives as a
+diagnostic shortcut; first identify whether each driver is built-in,
+loaded as a module, or supplied by a vendor service.
