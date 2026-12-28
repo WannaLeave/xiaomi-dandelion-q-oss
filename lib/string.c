@@ -77,6 +77,24 @@ int strcasecmp(const char *s1, const char *s2)
 EXPORT_SYMBOL(strcasecmp);
 #endif
 
+#ifndef __HAVE_ARCH_STPCPY
+/**
+ * stpcpy - Copy a NUL-terminated string and return the end pointer
+ * @dest: Where to copy the string to
+ * @src: Where to copy the string from
+ */
+#undef stpcpy
+char *stpcpy(char *dest, const char *src)
+{
+	while ((*dest = *src) != '\0') {
+		dest++;
+		src++;
+	}
+	return dest;
+}
+EXPORT_SYMBOL(stpcpy);
+#endif
+
 #ifndef __HAVE_ARCH_STRCPY
 /**
  * strcpy - Copy a %NUL terminated string
