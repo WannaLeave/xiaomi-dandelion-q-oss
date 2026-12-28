@@ -108,6 +108,12 @@ jobs:
           test -s out/arch/arm64/boot/mtk.dtb
           test -s out/arch/arm64/boot/dts/mediatek/angelica.dtb
           test -s out/arch/arm64/boot/dts/angelica/cust.dtsi
+          test "$(fdtget out/arch/arm64/boot/mtk.dtb /battery g_FG_PSEUDO100_T0)" = "100"
+          test "$(fdtget out/arch/arm64/boot/mtk.dtb /battery g_FG_PSEUDO100_T1)" = "100"
+          test "$(fdtget out/arch/arm64/boot/mtk.dtb /charger jeita_current_t0_to_t1)" = "429232"
+          test "$(fdtget out/arch/arm64/boot/mtk.dtb /charger jeita_current_t1_to_t2)" = "1380000"
+          test "$(fdtget out/arch/arm64/boot/mtk.dtb /charger temp_t2_thres)" = "17"
+          test "$(fdtget out/arch/arm64/boot/mtk.dtb /charger temp_t2_thres_plus_x_degree)" = "18"
           file out/arch/arm64/boot/Image.gz-dtb out/arch/arm64/boot/mtk.dtb out/arch/arm64/boot/dts/mediatek/angelica.dtb
           sha256sum out/arch/arm64/boot/Image.gz-dtb out/arch/arm64/boot/mtk.dtb out/arch/arm64/boot/dts/mediatek/angelica.dtb
 
