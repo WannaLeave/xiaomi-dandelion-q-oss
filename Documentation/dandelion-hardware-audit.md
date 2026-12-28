@@ -1,0 +1,72 @@
+# Dandelion hardware-driver build audit
+
+Target context: Xiaomi Dandelion / MT6765, MIUI 12.0.10.QCRMIXM
+(Android 10). This is a source/build-graph audit only; it does not prove
+runtime operation or successful compilation.
+
+## Device-tree wiring
+
+The project DTS `arch/arm64/boot/dts/mediatek/dandelion.dts` includes
+`custom_common.dtsi`, `touchscreen.dtsi`, and the generated
+`<dandelion/cust.dtsi>`. The latter is generated from the project's DWS
+input during the MediaTek drvgen path; do not hand-edit a generated output.
+
+The touchscreen overlay enables the SPI3 touch node and declares FocalTech,
+Novatek, and Himax compatible strings. It specifies a 720x1600 display
+coordinate range, reset/interrupt GPIOs, and a 10-touch maximum. The same
+DTS also enables a Goodix fingerprint node on SPI0. These details are
+hardware wiring, not safe tuning knobs.
+
+## Driver build graph checked
+
+- Touchscreen: `CONFIG_TOUCHSCREEN_MTK` selects the MediaTek touchscreen
+  directory; the directory Makefile includes the common framework and
+  conditionally builds Himax, FTS/FT8006S, and Novatek NT36xxx SPI drivers.
+  The device defconfig enables the corresponding Himax, FTS, and NT36xxx
+  options.
+- Camera: the defconfig enables MediaTek image sensor and calibration
+  support; `drivers/misc/mediatek/Makefile` routes these options to the
+  in-tree `imgsensor/src/` and `cam_cal/src/` directories.
+- Sensors: the defconfig enables the MediaTek sensor framework and sensor
+  hub options. The top-level MediaTek Makefile includes the sensors-1.0
+  directory when the sensor framework option is enabled.
+- Charging and fuel gauge: the defconfig enables the MTK charger and
+  battery gauge options; the MediaTek charger and battery Makefiles provide
+  the corresponding build paths.
+- Thermal and DVFS: `CONFIG_THERMAL`, `CONFIG_CPU_THERMAL`, MediaTek
+  thermal, CPU frequency, PTPOD, and GPU DVFS options are enabled. The
+  MediaTek top-level Makefile includes its thermal subtree, while the MT6765
+  power Makefile selects the MT6765 GPU-frequency and CPU power-management
+  sources.
+
+## Connectivity caveat
+
+The in-tree connectivity Makefile always builds the connectivity/WMT
+adaptation objects. The actual WLAN/WMT implementation is conditionally
+pulled from sibling Android vendor directories when
+`CONFIG_WLAN_DRV_BUILD_IN=y`; those expected paths are under
+`../vendor/mediatek/kernel_modules/connectivity/`. The kernel repository
+alone therefore does not prove that a complete Wi-Fi driver is present in
+a standalone build. Confirm the matching vendor modules and their ABI
+against the Android 10 vendor image before packaging.
+
+## Build and tuning guardrails
+
+- Keep the Dandelion DTS, generated DCT output, touchscreen GPIOs, camera
+  sensor selection, charger limits, and thermal tables unchanged unless a
+  concrete device-specific mismatch is demonstrated.
+- Do not disable thermal, CPU cooling, GPU DVFS, or PMIC/charger protections
+  to chase benchmark scores.
+- Do not infer working hardware merely from a `CONFIG_*=y` line. Confirm
+  the final `.config`, compiled objects/modules, Android vendor modules,
+  boot logs, and actual device functions.
+- A successful kernel image build is not equivalent to a complete Android
+  boot image, DTBO package, or validated flashable release.
+
+## Validation still outstanding
+
+No full kernel build, Android packaging build, boot test, or physical
+hardware test has been performed in this audit. Validate touchscreen
+gestures and sleep/wake, camera front/rear paths, sensor readings, Wi-Fi
+and Bluetooth, GPS, charging/current reporting, thermal throttling, and
+suspend/resume on the handset before calling the kernel daily-driver ready.
