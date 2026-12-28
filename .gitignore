@@ -19,6 +19,7 @@
 *.so.dbg
 *.mod.c
 *.i
+!drivers/input/touchscreen/mediatek/ft8006s_spi/include/firmware/*.i
 *.lst
 *.symtypes
 *.order
