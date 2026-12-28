@@ -249,6 +249,7 @@ static ssize_t show_chipinfo_value(struct device_driver *ddri, char *buf)
 	msleep(50);
 
 	res = sensor_set_cmd_to_hub(ID_ACCELEROMETER, CUST_ACTION_GET_SENSOR_INFO, &devinfo);
+	devinfo.name[sizeof(devinfo.name) - 1] = '\0';
 	if(res < 0) {
 		pr_err("Get gsensor info err\n");
 		devinfo.name[0] = '\0';
