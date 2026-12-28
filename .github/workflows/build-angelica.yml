@@ -1,0 +1,44 @@
+name: Build Redmi 9C Angelica Kernel
+
+on:
+  push:
+    branches:
+      - angelica-kernel
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential device-tree-compiler flex gcc-aarch64-linux-gnu libssl-dev python3
+
+      - name: Configure Angelica
+        run: |
+          make O=out ARCH=arm64 angelica_defconfig
+          grep -E 'CONFIG_(MACH_MT6765|BUILD_ARM64_APPENDED_DTB_IMAGE|BUILD_ARM64_APPENDED_DTB_IMAGE_NAMES|BUILD_ARM64_DTB_OVERLAY_IMAGE_NAMES|NFC|SEC_NFC)=' out/.config || true
+
+      - name: Build kernel and device trees
+        run: |
+          make O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- -j2 Image.gz dtbs
+
+      - name: Upload kernel artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: angelica-kernel-${{ github.sha }}
+          path: |
+            out/arch/arm64/boot/Image.gz
+            out/arch/arm64/boot/dts/mediatek/angelica.dtb
+          if-no-files-found: error
+          retention-days: 14
