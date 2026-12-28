@@ -36,6 +36,19 @@ make O="$PWD/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" \
      PYTHON="$PYTHON" python="$python" dandelion_defconfig
 ```
 
+After configuration, verify the resolved module settings before building:
+
+```sh
+grep -E '^(CONFIG_MODULES|CONFIG_MODVERSIONS|CONFIG_MODULE_SIG|CONFIG_LOCALVERSION)=' out/.config
+```
+
+`CONFIG_MODULES=y` must be present for separately supplied vendor `.ko`
+files to be loadable. This only enables the module loader; it does not
+provide the missing MediaTek vendor driver sources or package modules into
+the Android image. Keep `CONFIG_MODVERSIONS` and module-signing policy
+aligned with the actual target vendor modules rather than enabling them
+speculatively.
+
 ## Build
 
 ```sh
