@@ -349,3 +349,95 @@ set. Before claiming connectivity compatibility, compare the target
 modules' vermagic and required symbols against the exact built kernel,
 then validate WMT readiness and each radio service on the device. Do not
 force-load a module to bypass a mismatch.
+
+## Camera, audio, and sensor build-graph audit
+
+### Camera sensor selection
+
+The Dandelion defconfig sets `CONFIG_MTK_IMGSENSOR=y`,
+`CONFIG_MTK_CAM_CAL=y`, and a twelve-entry
+`CONFIG_CUSTOM_KERNEL_IMGSENSOR` list:
+
+- Hynix HI1337 variants I, II, and III
+- GalaxyCore GC5035 variants I, II, and III
+- Hynix HI259 variants I, II, and III
+- OmniVision OV02B variants I and III
+- GalaxyCore GC02M1 variant II
+
+The MT6765 image-sensor Makefile iterates that list and checks for a
+Dandelion project-specific implementation first, then a platform
+implementation, and finally falls back to the common v1 driver directory.
+All twelve named driver directories and their sensor source/header files
+are present under `drivers/misc/mediatek/imgsensor/src/common/v1/`.
+The common sensor list registers each selected driver under its matching
+compile-time define, and the MT6765 camera hardware table contains the
+camera clock, regulator, GPIO, I2C and power-sequence plumbing.
+
+This confirms that the twelve configured sensor variants have source
+coverage in this repository and are wired into the image-sensor build
+selection. It does not establish which physical sensor module is installed
+on the target handset or which one the MIUI camera HAL expects. Do not
+prune the list or alter power sequences based on naming alone; identify
+the exact front/rear module variants from the target MIUI vendor camera
+configuration before changing them.
+
+### Sensor framework and hub
+
+The defconfig enables `CONFIG_MTK_SENSOR_SUPPORT=y`,
+`CONFIG_MTK_SENSORS_1_0=y`, `CONFIG_NANOHUB=y`,
+`CONFIG_CUSTOM_KERNEL_SENSORHUB=y`, accelerometer, ALS/PS, barometer,
+step-counter and multiple situation-hub options. The top-level sensor
+Makefile includes the sensor hub and sensor class directories, while
+the sensor-hub Makefile includes the SCP NanoHub and power-monitor
+objects when NanoHub is enabled. The accelerometer, ALS/PS, barometer,
+step-counter and situation Makefiles each route their hub-specific
+objects through the corresponding config symbols.
+
+One configuration point needs device confirmation: the defconfig has
+`# CONFIG_CUSTOM_KERNEL_MAGNETOMETER is not set` while
+`CONFIG_MTK_MAGHUB=y`. The magnetometer directory itself is selected by
+`CONFIG_CUSTOM_KERNEL_MAGNETOMETER` in the parent sensor Makefile, so
+the MAGHUB subdirectory option alone does not select that parent directory.
+The current defconfig therefore appears not to build the magnetometer
+class/hub path. This may be intentional if the target board has no
+magnetometer or exposes it through another hub path. Do not enable it
+blindly; compare the actual MIUI sensor HAL list and target sensor
+inventory first. The configured hub options are not proof that every
+sensor type is physically present.
+
+### Audio path
+
+The defconfig enables the ASoC core, MediaTek's new audio architecture,
+the MT6357 codec selection, the MediaTek codec Bluetooth CVSD path,
+and the SCP support. The sound Makefiles route the new architecture to
+the MT6765 platform directory and include the MT6357 codec, vendor
+glue, and common AFE components. The MT6765 audio IPI platform object
+is present in-tree.
+
+The audio IPI Makefile only selects the full platform/common IPI
+implementation when the audio CM4 or audio DSP support conditions are
+met; otherwise it builds a dummy IPI object to avoid build errors.
+The inspected defconfig enables SCP but does not explicitly enable
+the audio DSP or SCP smart-PA/VOW conditions that promote this branch
+to the full audio IPI implementation. This does not by itself prove a
+broken audio path: the primary AFE/codec path is selected separately,
+and some audio functions may not require the audio IPI branch. It does
+mean that audio DSP/offload features must not be assumed available from
+the SCP symbol alone.
+
+Keep the MT6357 codec selection and audio routing unchanged. Before
+tuning audio or enabling DSP/offload options, verify the target MIUI
+audio HAL, device-tree audio nodes, amplifier hardware, and matching
+vendor firmware/configuration. A kernel config audit cannot validate
+speaker, earpiece, microphone, headset, Bluetooth call audio, or
+recording quality.
+
+### Validation status
+
+These checks are source/build-graph evidence only. No complete build,
+generated `.config` review, audio playback/recording test, camera HAL
+test, or sensor readout test has been performed. Validate all camera
+modules, each sensor exposed by the target HAL, audio routes, suspend
+and resume, and sensor-hub readiness on the actual MIUI
+12.0.10.QCRMIXM handset before removing drivers or changing hardware
+configuration.
