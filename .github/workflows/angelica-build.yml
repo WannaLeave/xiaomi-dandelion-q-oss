@@ -51,10 +51,9 @@ jobs:
         run: |
           mkdir -p /tmp/python-shim
           ln -sf /tmp/python2/bin/python2.7 /tmp/python-shim/python
+          /tmp/python2/bin/python2.7 --version
+          /tmp/python2/bin/python2.7 -c "print 'Python 2 DCT runtime OK'"
           echo /tmp/python-shim >> "$GITHUB_PATH"
-          python --version
-          python -c "print 'Python 2 DCT runtime OK'"
-
       - name: Cache Android toolchains
         id: toolchain-cache
         uses: actions/cache@v4
