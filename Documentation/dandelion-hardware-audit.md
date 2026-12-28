@@ -251,3 +251,25 @@ Before changing the connectivity configuration, inventory the target
 phone's existing `/vendor/lib/modules` and vendor firmware directories,
 then compare each driver/module's release, dependencies, and ABI with the
 new kernel's generated `.config` and `kernel.release`.
+
+## Android 10 Dandelion dump cross-reference (inventory only)
+
+A separate public dump, `redmi-mt6765-dev/alps_dandelion_dump`, identifies
+itself as Dandelion/MT6765, Android 10, kernel 4.9.190, but its build
+fingerprint is an ALPS engineering/test-keys image
+(`full_k62v1_64_bsp-eng`, `QP1A.190711.020`), not the target Xiaomi
+MIUI 12.0.10.QCRMIXM release. Its vendor partition lists candidate radio
+modules named `bt_drv.ko`, `fmradio_drv.ko`, `gps_drv.ko`,
+`wlan_drv_gen4m.ko`, `wmt_chrdev_wifi.ko`, and `wmt_drv.ko`.
+Its firmware inventory includes `MNL.bin`, `WIFI_RAM_CODE_soc1_0_1_1.bin`,
+`WMT_SOC.cfg`, `BT_FW.cfg`, `fm_cust.cfg`,
+`mt6631_fm_v1_coeff.bin`, `mt6631_fm_v1_patch.bin`, and
+`soc1_0_*` patch/RAM images.
+
+This cross-reference is useful only as a checklist of names to compare
+against the handset. It is not proof that the modules, firmware, NVRAM,
+userspace services, or ABI match Xiaomi's MIUI build. Do not copy these
+files into the kernel tree or replace the MIUI vendor partition with this
+engineering dump. Obtain the target phone's own inventory and compare
+actual file hashes, module metadata, kernel release, and service/init
+configuration before making any integration change.
