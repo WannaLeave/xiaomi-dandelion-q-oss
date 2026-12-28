@@ -273,3 +273,27 @@ files into the kernel tree or replace the MIUI vendor partition with this
 engineering dump. Obtain the target phone's own inventory and compare
 actual file hashes, module metadata, kernel release, and service/init
 configuration before making any integration change.
+
+## Loadable-module support and packaging gap
+
+The original `dandelion_defconfig` did not set `CONFIG_MODULES=y`.
+In this kernel's `init/Kconfig`, `MODULES` has no enabling default, so
+omitting the symbol leaves loadable-module support disabled in a normal
+defconfig resolution. This is incompatible with a vendor image that
+expects external `.ko` drivers. The defconfig now explicitly enables
+`CONFIG_MODULES=y` so the kernel can load separately supplied vendor
+modules.
+
+This change only enables the module loader; it does not build or package
+the missing MediaTek connectivity modules. The current defconfig does not
+explicitly enable `CONFIG_MODVERSIONS` or `CONFIG_MODULE_SIG`. Do not
+turn either on speculatively: first inspect the actual MIUI vendor modules
+and stock kernel configuration, then compare their vermagic, symbol
+dependencies, compiler/build details, and signing policy with a complete
+build of this kernel.
+
+The Android integration's module staging variables remain commented out
+in `kenv.mk`, and the visible `Android.mk` recipe does not run
+`modules_install`. A later packaging change must therefore be based on
+the real target vendor module layout and the Android build's expected
+install paths, not on an assumed generic `/lib/modules` destination.
