@@ -108,3 +108,31 @@ adapter objects, but it cannot validate Wi-Fi functionality if the external
 WMT/WLAN sources are absent. Treat successful compilation as a partial build
 only until the exact vendor connectivity sources or matching device modules
 are identified and tested on the target ROM.
+
+## Bluetooth, GPS, and FM source-availability audit
+
+The Dandelion defconfig enables `CONFIG_MTK_COMBO_BT=y`,
+`CONFIG_MTK_COMBO_GPS=y`, `CONFIG_MTK_GPS_SUPPORT=y`,
+`CONFIG_MTK_GPS_EMI=y`, `CONFIG_MTK_FMRADIO=y`, and
+`CONFIG_MTK_BTIF=y`. The connectivity Kconfig describes the combo BT,
+combo GPS, GPS support/EMI, and FM options, but the checked repository tree
+contains only the connectivity adapters under
+`drivers/misc/mediatek/connectivity/`; it does not contain the expected
+vendor WMT/BT, GPS, or FM implementation source directories. A selected
+Kconfig symbol alone does not prove that the corresponding radio driver is
+compiled or operational.
+
+BTIF is different: `drivers/misc/mediatek/btif/Kconfig` defines
+`MTK_BTIF`, the parent MediaTek Makefile includes `btif/` when enabled,
+and `btif/Makefile` includes `common/`. Its in-tree implementation builds
+`btif.o` from `mtk_btif.o`, `mtk_btif_exp.o`,
+`btif_dma_plat.o`, and `btif_plat.o`. This confirms the low-level A/D-die
+BTIF transport component is present, not the complete Bluetooth stack or
+vendor combo firmware interface.
+
+Do not add guessed BT/GPS/FM source trees or turn on a speculative
+built-in-driver switch. Obtain the exact matching Android 10 vendor
+connectivity sources and device firmware/NVRAM, then verify their build
+integration against this 4.9.190 tree. Keep the existing radio-related
+symbols unchanged until that source set is available; the current audit
+establishes configuration intent and source gaps, not runtime functionality.
