@@ -322,3 +322,30 @@ MIUI 12.0.10.QCRMIXM device. Keep the reset/IRQ GPIO definitions and SPI
 frequency unchanged until that identification and a real touch test are
 available. A successful kernel compile would not prove the correct driver
 bound or that touch, suspend/resume, gestures, and firmware update work.
+
+## Android vendor module-load sequence reference (non-MIUI dump)
+
+The public Android 10 Dandelion/MT6765 engineering dump previously inventoried
+contains vendor init rules that illustrate how the external connectivity
+modules are consumed:
+
+- `init.wmt_drv.rc` inserts `/vendor/lib/modules/wmt_drv.ko` on boot.
+- After `vendor.connsys.driver.ready=yes`, separate rules insert
+  `bt_drv.ko`, `wmt_chrdev_wifi.ko`, the selected
+  `wlan_drv_${ro.vendor.wlan.gen}.ko`, `gps_drv.ko`, and
+  `fmradio_drv.ko`.
+- `init_connectivity.rc` starts `wmt_loader` and `wmt_launcher`; the
+  readiness property is part of the vendor-side sequencing.
+
+This confirms that, in that dump, enabling kernel module support is only
+one prerequisite: the vendor partition also supplies the module binaries,
+firmware, init rules, and readiness coordination. It does not establish
+that the same files, property names, module order, or module ABI are used
+by MIUI 12.0.10.QCRMIXM. Treat this as an architecture reference only;
+do not copy these init files or binaries into the target ROM.
+
+For the target MIUI build, preserve its own vendor init scripts and module
+set. Before claiming connectivity compatibility, compare the target
+modules' vermagic and required symbols against the exact built kernel,
+then validate WMT readiness and each radio service on the device. Do not
+force-load a module to bypass a mismatch.
