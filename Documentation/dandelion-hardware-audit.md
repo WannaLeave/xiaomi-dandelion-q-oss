@@ -72,3 +72,39 @@ hardware test has been performed in this audit. Validate touchscreen
 gestures and sleep/wake, camera front/rear paths, sensor readings, Wi-Fi
 and Bluetooth, GPS, charging/current reporting, thermal throttling, and
 suspend/resume on the handset before calling the kernel daily-driver ready.
+
+## WLAN/WMT integration and module compatibility
+
+The Dandelion defconfig selects `CONFIG_MTK_COMBO=y`, the MT6765
+CONSYS chip, and the platform BT/GPS/Wi-Fi options. However, the connectivity
+Makefile's built-in vendor-driver branch is guarded by the separate
+`CONFIG_WLAN_DRV_BUILD_IN=y` condition. When enabled, it requires three
+sibling source directories: vendor WMT common, WLAN character-device
+adapter, and WLAN gen4m core. It creates symlinks into the kernel tree and
+builds those sources with the in-tree connectivity adapters. The checked
+defconfig does not explicitly enable that build-in switch.
+
+The in-tree `connadp` objects provide platform/WMT bridge functions; they
+are not the complete gen4m WLAN implementation. Do not set
+`CONFIG_WLAN_DRV_BUILD_IN=y` blindly: first obtain the exact vendor source
+revision expected by this Android 10 device tree and verify all three
+required directories and their Kconfig/Makefile dependencies. A different
+MT6765 device's external module repository is not sufficient evidence of
+binary or source compatibility.
+
+The defconfig sets `CONFIG_LOCALVERSION="-perf"` and enables automatic
+local version suffixes. Preserve the release string and build configuration
+expected by the installed vendor modules. Before using prebuilt modules,
+compare `uname -r`/kernel release, architecture, compiler ABI, symbol
+versions (if MODVERSIONS is enabled), exported symbols, module signatures,
+and the module's declared dependencies. Never use forced module loading as
+a compatibility workaround. No matching Android 10 vendor WLAN source or
+module set has yet been verified in this audit.
+
+## Immediate build gate
+
+A standalone kernel compile can validate the in-tree kernel and connectivity
+adapter objects, but it cannot validate Wi-Fi functionality if the external
+WMT/WLAN sources are absent. Treat successful compilation as a partial build
+only until the exact vendor connectivity sources or matching device modules
+are identified and tested on the target ROM.
